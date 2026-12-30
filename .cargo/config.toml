@@ -1,0 +1,4 @@
+[net]
+# fetch git dependencies via the system git CLI (works behind proxies/sandboxes
+# where cargo's bundled libgit2 network stack fails)
+git-fetch-with-cli = true

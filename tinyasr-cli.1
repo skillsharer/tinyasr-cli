@@ -1,0 +1,128 @@
+.Dd December 30, 2026
+.Dt TINYASR-CLI 1
+.Os macOS
+.Sh NAME
+.Nm tinyasr-cli
+.Nd offline speech-to-text transcription (Telegram TinyASR)
+.Sh SYNOPSIS
+.Nm
+.Op Fl h | Fl -help
+.Op Fl -models-dir Ar dir
+.Op Fl -lang Ar code
+.Op Fl -beam Ar n
+.Op Fl -threads Ar n
+.Op Fl -json
+.Op Fl -timestamps
+.Ar audio-file
+.Sh DESCRIPTION
+.Nm
+transcribes an audio file to text entirely on the local machine, using
+Telegram's
+.Em TinyASR
+models (Apache-2.0, INT4-quantized Zipformer, 75 languages).
+No network access and no API keys are required; audio never leaves the
+computer.
+.Pp
+The input file is decoded with
+.Xr ffmpeg 1
+to mono 16 kHz float PCM, so any format ffmpeg understands is accepted:
+m4a, mp3, wav, ogg, opus, flac, aiff, and more.
+.Pp
+Language handling: with no
+.Fl -lang
+option, the tinylid model detects the language automatically among all
+languages available in the loaded model packs.
+Only one language is recognized per run; for mixed-language audio, split
+the file or force
+.Fl -lang .
+.Pp
+Sentence segmentation and paragraph breaks come from the optional
+tinypar model when present in the models directory.
+.Sh OPTIONS
+.Bl -tag -width Ds
+.It Flh , Fl -help
+Print a usage summary and exit with status 0.
+.It Fl -models-dir Ar dir
+Directory containing the model files.
+Default: the
+.Ev TINYASR_MODELS
+environment variable, else
+.Pa ~/tools/tinyasr-models .
+.It Fl -lang Ar code
+Force a language code such as
+.Ar hu
+or
+.Ar en .
+If the language is not in any loaded pack, the available languages are
+listed on stderr and the program exits 1.
+.It Fl -beam Ar n
+Beam width for decoding.
+Default 4.
+Use
+.Ar 1
+for greedy decoding (fastest, slightly lower accuracy).
+.It Fl -threads Ar n
+Number of inference threads.
+Default: the number of Apple performance cores
+(the library runs slower when efficiency cores are mixed in).
+.It Fl -json
+Emit a single JSON object on stdout:
+.Pp
+.Dl {"lang":"hu","file":"...","text":"...","words":[{"text":"...","start":0.1,"end":0.4},...]}
+.Pp
+Word
+.Ar start
+and
+.Ar end
+are seconds from the beginning of the audio.
+.It Fl -timestamps
+In plain-text mode, prefix each sentence piece with its start time in
+seconds, e.g.\&
+.Dl [0.1] First sentence here.
+.El
+.Sh EXIT STATUS
+.Bl -tag -width Ds
+.It 0
+Success.
+.It 1
+Runtime error: unreadable or silent audio, missing model files, no speech
+detected, or unsupported language.
+The reason is printed on stderr.
+.It 2
+Usage error: unknown option or missing audio file argument.
+.El
+.Sh EXAMPLES
+Transcribe a voice memo with automatic language detection:
+.Dl tinyasr-cli memo.m4a
+.Pp
+Force Hungarian and get sentence timestamps:
+.Dl tinyasr-cli Fl -lang hu Fl -timestamps interview.mp3
+.Pp
+Get word-level timings as JSON:
+.Dl tinyasr-cli Fl -json voice-note.wav > out.json
+.Pp
+Fastest possible pass:
+.Dl tinyasr-cli Fl -beam 1 memo.m4a
+.Sh FILES
+.Pa ~/tools/bin/tinyasr-cli
+symlink to the release binary
+.Pp
+This man page:
+.Pa ~/tools/share/man/man1/tinyasr-cli.1 ,
+installed from
+.Pa ~/tools/tinyasr-cli/tinyasr-cli.1 .
+Read it with:
+.Dl man -M ~/tools/share/man tinyasr-cli
+.Pq macOS man wants the tree root \(en the dir containing man1 , not man1 itself .
+.Sh DIAGNOSTICS
+Errors are written to stderr; on success only the transcription (or JSON)
+is written to stdout, so the output can be piped or redirected safely.
+.Sh SEE ALSO
+.Xr ffmpeg 1 ,
+the README at
+.Pa ~/tools/tinyasr-cli/README.md ,
+and the Hermes skill
+.Pa tinyasr-transcribe .
+Upstream: TinyASR library (Rust/C/WebAssembly) at
+https://github.com/dkaraush/tinyasr and models at
+https://huggingface.co/TelegramMessenger/TinyASR .
